@@ -3,7 +3,6 @@ import Koa from 'koa';
 import Router from '@koa/router';
 import cors from '@koa/cors';
 import { koaBody } from 'koa-body';
-import { faker } from '@faker-js/faker';
 import mount from 'koa-mount';
 import serve from 'koa-static';
 import path from 'path';
@@ -26,20 +25,29 @@ let messages = []; // Хранилище сообщений
 
 //Получить все сообщения
 router.get('/messages', (ctx) => {
-  ctx.body = messages;
+
+  let { offset = 0, limit = 10 } = ctx.query;
+
+  offset = parseInt(offset, 10);
+  limit = parseInt(limit, 10);
+
+  const start = Math.max(messages.length - offset - limit, 0);
+  const end = messages.length - offset;
+
+  const portion = messages.slice(start, end);
+  ctx.body = portion;
 })
 
 //Добавить новое сообщение
 router.post('/messages', (ctx) => {
-  const { type, messageTime } = ctx.request.body;
-  const time = dayjs(messageTime).format('HH:mm');
+  const messageData = ctx.request.body;
+  const {id, type, messageContent, time, name} = messageData;
 
   //Создаем новое сообщение
   let newMessage;
-  
+
   //Если текстовое сообщение
   if (type === 'text') {
-    const { messageContent } = ctx.request.body;
 
     if (!type || !messageContent) {
       ctx.status = 400;
@@ -48,7 +56,7 @@ router.post('/messages', (ctx) => {
     }
 
     newMessage = {
-      id: faker.string.uuid(),
+      id,
       type,
       messageContent,
       time,
@@ -56,7 +64,6 @@ router.post('/messages', (ctx) => {
   } else {
     //Если другие виды сообщения, например файлы или изображения
     const file = ctx.request.files?.file;
-    const name = file.originalFilename;
     
     if (!file) {
       ctx.status = 400;
@@ -68,14 +75,13 @@ router.post('/messages', (ctx) => {
     const fileUrl = `/uploads/${fileName}`;
 
     newMessage = {
-      id: faker.string.uuid(),
+      id,
       type,
       messageContent: fileUrl,
       time,
       name,
     }
   }
-
 
   messages.push(newMessage);
   ctx.body = newMessage;
