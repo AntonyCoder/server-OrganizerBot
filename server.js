@@ -47,7 +47,7 @@ router.post('/messages', (ctx) => {
   let newMessage;
 
   //Если текстовое сообщение
-  if (type === 'text') {
+  if (type === 'text' || type === 'location') {
 
     if (!type || !messageContent) {
       ctx.status = 400;
